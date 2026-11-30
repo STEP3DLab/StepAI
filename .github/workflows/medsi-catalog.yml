@@ -1,0 +1,36 @@
+name: MEDSI catalog checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'medsi-2027/**'
+      - '.github/workflows/medsi-catalog.yml'
+  pull_request:
+    paths:
+      - 'medsi-2027/**'
+      - '.github/workflows/medsi-catalog.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: |
+          for source_file in medsi-2027/source/*.js medsi-2027/source/*.cjs; do
+            node --check "$source_file"
+          done
+      - name: Rebuild the static catalog
+        run: node medsi-2027/source/build-catalog.cjs
+      - name: Verify generated files are committed
+        run: git diff --exit-code -- medsi-2027/index.html medsi-2027/images medsi-2027/models/index.html
+      - name: Verify calculations and draft compatibility
+        run: node medsi-2027/source/verify-logic.cjs
+      - name: Verify catalog markup and local assets
+        run: python3 medsi-2027/source/verify-static.py
