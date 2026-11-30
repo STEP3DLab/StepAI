@@ -278,7 +278,7 @@ function renderFilterChips(){
   const chip=(label,clear)=>{const button=elementWithText('button','filter-chip',label+' ×');button.type='button';button.setAttribute('aria-label','Снять фильтр: '+label);button.addEventListener('click',()=>{clear();filterCards();});fragment.append(button);};
   for(const id of ['collection','tech','filter'])if($(id).value!=='Все')chip($(id).value,()=>{$(id).value='Все';});
   if($('search').value.trim())chip('Поиск: '+$('search').value.trim(),()=>{$('search').value='';});
-  if(imagesOnly)chip('Иллюстрации из альбомов',()=>{imagesOnly=false;});
+  if(imagesOnly)chip('С иллюстрациями',()=>{imagesOnly=false;});
   if(budgetOnly)chip('Основная до 200 ₽ · 100 шт.',()=>{budgetOnly=false;});
   if($('sort')&&$('sort').value!=='catalog')chip('Сортировка: '+$('sort').selectedOptions[0].textContent,()=>{$('sort').value='catalog';});
   container.replaceChildren(fragment);container.hidden=!fragment.childNodes.length&&!container.childNodes.length;
@@ -293,7 +293,8 @@ function sortCards(){
 }
 function filterCards(){
   const collection=$('collection').value,tech=$('tech').value,status=$('filter').value,search=$('search').value.trim().toLocaleLowerCase('ru-RU');let count=0;
-  cards.forEach((card,i)=>{const d=D[i];const reference=refPrice(d,100);const searchable=[d[0],d[8],d[6],d[1],meta(d).material||''].join(' ').toLocaleLowerCase('ru-RU');const visible=(!imagesOnly||d[2]!=='Экспериментальная')&&(!budgetOnly||d[2]==='Основная'&&reference!==null&&reference<=200)&&(collection==='Все'||d[2]===collection)&&(tech==='Все'||d[1]===tech)&&(status==='Все'||val(i).status===status)&&searchable.includes(search);card.hidden=!visible;if(visible)count++;});
+  cards.forEach((card,i)=>{const d=D[i];const reference=refPrice(d,100);const searchable=[d[0],d[8],d[6],d[1],meta(d).material||''].join(' ').toLocaleLowerCase('ru-RU');const visible=(!imagesOnly||d[2]!=='Экспериментальная')&&(!budgetOnly||d[2]==='Основная'&&reference!==null&&reference<=200)&&(collection==='Все'||d[2]===collection||(collection==='Ёлочные игрушки мастерской'&&meta(d).workshop))&&(tech==='Все'||d[1]===tech)&&(status==='Все'||val(i).status===status)&&searchable.includes(search);card.hidden=!visible;if(visible)count++;});
+  $('workshopGuide').hidden=collection!=='Ёлочные игрушки мастерской';
   sortCards();$('visibleCount').textContent='Показано '+count+' из '+D.length;$('empty').hidden=count>0;
   $('all').setAttribute('aria-pressed',String(!imagesOnly&&!budgetOnly&&collection==='Все'&&tech==='Все'&&status==='Все'&&!search));
   $('withImages').setAttribute('aria-pressed',String(imagesOnly));$('approvedOnly').setAttribute('aria-pressed',String(status==='Согласовано'));
@@ -453,5 +454,16 @@ $('zoomClose').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',event=>{if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();}});
 document.addEventListener('focusin',updateDock);document.addEventListener('focusout',()=>setTimeout(updateDock,0));
 if(typeof IntersectionObserver==='function'&&$('submit'))new IntersectionObserver(entries=>{submitVisible=entries[0].isIntersecting;updateDock();},{threshold:0}).observe($('submit'));
+function openCatalogSection(hash){
+  if(hash!=='#ornaments'&&hash!=='#catalog')return;
+  resetFilters();
+  if(hash==='#ornaments')$('collection').value='Ёлочные игрушки мастерской';
+  filterCards();
+}
+document.querySelectorAll('a[href="#ornaments"], a[href="#catalog"]').forEach(link=>{
+  link.addEventListener('click',()=>openCatalogSection(link.hash));
+});
+window.addEventListener('hashchange',()=>openCatalogSection(location.hash));
+openCatalogSection(location.hash);
 filterCards();update();
 })();

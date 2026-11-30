@@ -422,3 +422,5 @@ footer { display: flex; justify-content: space-between; gap: 18px; padding: 12px
   body.printing-selection #grid .card[data-status="На рассмотрении"] { display: none !important; }
   body.printing-selection #grid .card:not([data-status="На рассмотрении"]) { display: block !important; }
 }
+
+.hero .ornaments-link { display:inline-block; margin:.75rem .65rem; color:inherit; text-underline-offset:.25em; }

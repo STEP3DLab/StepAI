@@ -1,6 +1,6 @@
-# MEDSI 2027 catalog · V4.0
+# MEDSI 2027 catalog · V4.1
 
-Static Russian-language catalog and approval interface. The public entry point is `../index.html`; all 37 product cards and pictures remain available before JavaScript runs. No build dependencies or third-party frontend scripts are required.
+Static Russian-language catalog and approval interface. The public entry point is `../index.html`; all 41 product cards and pictures remain available before JavaScript runs. No build dependencies or third-party frontend scripts are required.
 
 ## Build and verify
 
@@ -15,7 +15,7 @@ The builder writes `medsi-2027/index.html` and the five revised concept SVGs. Th
 
 ## Source files
 
-- `catalog-data.json`: the original 37 product records, stable numeric IDs and SKUs, published prices and descriptions.
+- `catalog-data.json`: the 41 product records, stable numeric IDs and SKUs, published prices and descriptions.
 - `build-catalog.cjs`: static HTML and product metadata; includes CSS and application scripts in the final HTML.
 - `catalog-app.js`: quantities, decisions, partial budgets, draft storage, imports/exports, form handoff and printing.
 - `catalog-compare.js`: comparison of two or three products at the same published quantity tier.
@@ -25,7 +25,7 @@ The builder writes `medsi-2027/index.html` and the five revised concept SVGs. Th
 
 ## Data and calculation rules
 
-The product array fields are name, technology, collection, unused cost field, price at 100, dimensions, description, image key, SKU, and optional price tiers `[sample,25,100,300]`. Keep the 37 array positions, names and SKUs stable: older drafts and JSON backups reference them. The UI can sort cards without reordering this data.
+The product array fields are name, technology, collection, unused cost field, price at 100, dimensions, description, image key, SKU, and optional price tiers `[sample,25,100,300]`. Keep the existing array positions, names and SKUs stable: older drafts and JSON backups reference them. The UI can sort cards without reordering this data.
 
 Main collection prices exist only at the published quantities 25, 100 and 300. Experimental prices are preliminary references at 100. Additional collection prices remain unknown until entered. Unknown costs must not be replaced with zero or interpolated. A partial budget includes every known amount for approved items and reports the remaining unknown portions. The prices in the source were preserved in V4.0; no supplier quote or price refresh is implied.
 

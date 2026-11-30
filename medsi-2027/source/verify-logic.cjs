@@ -39,8 +39,10 @@ function tab(shared){
 const key='medsi2027-v1',baseKey=key+'-v4-base';
 const f01=products.findIndex(d=>d[8]==='F01'),f02=products.findIndex(d=>d[8]==='F02'),md01=products.findIndex(d=>d[8]==='MD-01'),setId=products.findIndex(d=>d[8]==='MD-16');
 const oldItem=(i,patch={})=>Object.assign({id:i+1,sku:products[i][8],name:products[i][0],status:'Согласовано',price:products[i][4],qty:100,samples:0,note:'',manual:false},patch);
-check('37 stable, unique SKUs and complete baseline prices',()=>{
-  assert.equal(products.length,37);assert.equal(new Set(products.map(d=>d[8])).size,37);
+check('41 stable, unique SKUs and complete baseline prices',()=>{
+  assert.equal(products.length,41);assert.equal(new Set(products.map(d=>d[8])).size,41);
+  assert.deepEqual(products.slice(37).map(d=>d[8]),['F04','F05','P03','E03']);
+  assert.equal(Object.values(metadata).filter(m=>m.workshop).length,8);
   assert.equal(f01,20);assert.equal(products[36][8],'A08');
   for(const d of products)if(d[9])assert.equal(d[9][2],d[4]);
 });
