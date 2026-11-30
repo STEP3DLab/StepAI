@@ -424,3 +424,8 @@ footer { display: flex; justify-content: space-between; gap: 18px; padding: 12px
 }
 
 .hero .ornaments-link { display:inline-block; margin:.75rem .65rem; color:inherit; text-underline-offset:.25em; }
+
+.model-links { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; margin:.7rem 0 1rem; }
+.model-links a, .section-heading a[href="models/"], #workshopGuide a { color:#12635b; text-underline-offset:.2em; }
+.model-links a:first-child { font-weight:650; }
+@media print { .model-links { display:none } }
