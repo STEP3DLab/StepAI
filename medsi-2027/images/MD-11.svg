@@ -1,1 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 300 230" aria-label="Сердце в снегу"><defs><linearGradient id="g10" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#90dfb6"/><stop offset=".45" stop-color="#1a9b68"/><stop offset="1" stop-color="#075442"/></linearGradient></defs><ellipse cx="150" cy="205" rx="72" ry="9" fill="#174e3c" opacity=".12"/><path d="M150 184C120 159 52 116 65 72Q80 27 121 49Q141 58 150 79Q170 34 209 48Q252 62 235 105Q218 141 150 184Z" fill="url(#g10)"/><path d="M80 111h43l12-20 16 43 17-26h52" stroke="white" stroke-width="5" fill="none"/><text x="150" y="221" text-anchor="middle" font-size="10" fill="#527569">MEDSI / CONCEPT 11</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 300 230" aria-labelledby="title-md11">
+  <title id="title-md11">Сердце в снегу: полупрозрачное сердце с белыми снежинками и вкраплениями. Концептуальный эскиз.</title>
+  <defs>
+    <linearGradient id="g-md11" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop stop-color="#90dfb6"/>
+      <stop offset=".45" stop-color="#1a9b68"/>
+      <stop offset="1" stop-color="#075442"/>
+    </linearGradient>
+    
+  </defs>
+  <ellipse cx="150" cy="205" rx="72" ry="9" fill="#174e3c" opacity=".12"/>
+  
+    <path d="M150 184C120 159 52 116 65 72Q80 27 121 49Q141 58 150 79Q170 34 209 48Q252 62 235 105Q218 141 150 184Z" fill="url(#g-md11)" fill-opacity=".5" stroke="#64ae8c" stroke-width="2.5"/>
+    <path d="M80 78Q90 50 115 62M79 92q5 21 20 35M185 58q21-8 32 11" fill="none" stroke="#f6fff9" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+      <path d="M113 81v32m-14-24 28 16m-28 0 28-16M113 85l-5 5m5-5 5 5m-5 19-5-5m5 5 5-5"/>
+      <path d="M183 98v30m-13-23 26 15m-26 0 26-15M183 101l-5 5m5-5 5 5m-5 19-5-5m5 5 5-5"/>
+      <path d="M147 136v22m-9-16 18 10m-18 0 18-10"/>
+    </g>
+    <g fill="#fff" opacity=".9">
+      <circle cx="101" cy="125" r="3.5"/><circle cx="132" cy="118" r="3"/>
+      <circle cx="158" cy="101" r="2.5"/><circle cx="201" cy="87" r="3.5"/>
+      <circle cx="174" cy="143" r="3"/><circle cx="131" cy="158" r="2.5"/>
+    </g>
+  
+  <text x="150" y="221" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#527569">MEDSI / CONCEPT 11</text>
+</svg>
