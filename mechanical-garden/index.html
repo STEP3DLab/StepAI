@@ -1,0 +1,149 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Механический сад · STEP 3D</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1e9;color:#263e37;font:16px system-ui,sans-serif}main{max-width:1280px;margin:auto;padding:24px clamp(14px,4vw,64px)}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b9c1b6;padding-bottom:14px}header b{letter-spacing:.14em}header span{font-size:14px}h1{font:normal clamp(36px,6vw,76px)/1 Georgia,serif;margin:24px 0 18px;letter-spacing:-.05em}nav,.controls{display:flex;gap:7px;flex-wrap:wrap}button{cursor:pointer;border:1px solid #aab8a9;background:transparent;border-radius:20px;padding:9px 15px;font:inherit;color:inherit}button[aria-pressed=true],#save{background:#255544;border-color:#255544;color:white}.stage{position:relative;background:radial-gradient(ellipse at 48% 48%,#f0f1e3,#d4ded2);border:1px solid #bfc9b9;border-radius:16px;margin:15px 0 10px;overflow:hidden}canvas{width:100%;height:min(55vh,560px);min-height:285px;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#msg{position:absolute;top:12px;left:16px;background:#fff9da}#msg:empty{display:none}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}#desc{margin:0 0 9px}.hint{font-size:14px;color:#496056}footer{margin-top:20px;border-top:1px solid #b9c1b6;padding-top:10px}button:focus-visible,canvas:focus-visible{outline:3px solid #bc741e}
+</style><main><header><b>STEP 3D</b><span>Модели для печати</span></header><h1>Механический сад</h1><nav aria-label="Выбор модели"><button data-id="panel" aria-pressed="true">Панно</button><button data-id="bee" aria-pressed="false">Пчела</button><button data-id="dragon" aria-pressed="false">Стрекоза</button></nav><div class="stage"><canvas id="view" tabindex="0" aria-label="Трёхмерная модель. Стрелки вращают, плюс и минус меняют масштаб."></canvas><div id="msg" role="status"></div></div><div class="bar"><div id="desc"></div><div class="controls"><button id="top">Вид сверху</button><button id="reset">Сбросить вид</button><button id="save">Скачать STL</button></div></div><footer class="hint">Вращайте модель мышью или пальцем. Колесо и жест двумя пальцами меняют масштаб. STL в миллиметрах, плоской стороной вниз.</footer></main><script>
+// Dimensions in millimetres. All parts share a flat mounting plane.
+function buildModel(kind, step) {
+  const panel=kind==='panel', bee=kind==='bee';
+  const W=(panel?184:bee?90:120)+.017,H=(panel?152:bee?80:110)+.031;
+  const nx=Math.ceil(W/step)+1,ny=Math.ceil(H/step)+1,n=nx*ny;
+  const d=new Float32Array(n).fill(-100),z=new Float32Array(n),color=new Uint8Array(n);
+  const palette=['#284a45','#365b51','#749278','#d8b76b','#735333','#efbb52','#293e43','#76c5b7','#cce5cd','#a76b3d','#efcfad','#bf7471','#487574','#a9d5cb','#f5db80'];
+  let frame=[0,0,1,0,0];
+  function place(x,y,k,a,base,fn){frame=[x,y,k,a,base];fn();frame=[0,0,1,0,0]}
+  function shape(x,y,rx,ry,a,material,profile){
+    let [ox,oy,k,ang,b]=frame,ca=Math.cos(ang),sa=Math.sin(ang);
+    const X=ox+k*(x*ca-y*sa),Y=oy+k*(x*sa+y*ca),c=Math.cos(a+ang),s=Math.sin(a+ang);
+    const ex=k*Math.hypot(rx*c,ry*s)+2*step,ey=k*Math.hypot(rx*s,ry*c)+2*step;
+    for(let j=Math.max(0,Math.floor((Y-ey+H/2)/step));j<=Math.min(ny-1,Math.ceil((Y+ey+H/2)/step));j++)
+    for(let i=Math.max(0,Math.floor((X-ex+W/2)/step));i<=Math.min(nx-1,Math.ceil((X+ex+W/2)/step));i++){
+      const dx=i*step-W/2-X,dy=j*step-H/2-Y,u=(dx*c+dy*s)/(k*rx),v=(-dx*s+dy*c)/(k*ry),r=Math.hypot(u,v),p=j*nx+i;
+      d[p]=Math.max(d[p],(1-r)*Math.min(rx,ry)*k);
+      if(r>1)continue;
+      const out=profile(u,v,r),h=b+k*out[0];
+      if(h>=z[p]){z[p]=h;color[p]=out[1]??material}
+    }
+  }
+  function dome(x,y,rx,ry,a,base,h,m){shape(x,y,rx,ry,a,m,(u,v,r)=>[base+h*Math.sqrt(Math.max(0,1-r*r))])}
+  function rod(x,y,X,Y,w,h,m){const l=Math.hypot(X-x,Y-y);dome((x+X)/2,(y+Y)/2,l/2+w,w,Math.atan2(Y-y,X-x),h,.65,m)}
+  function rivet(x,y,r,h){dome(x,y,r,r,0,h,.65,3);rod(x-r*.45,y-r*.22,x+r*.45,y+r*.22,.23,h+.6,6)}
+  function wing(x,y,tx,ty,width){
+    const dx=tx-x,dy=ty-y,l=Math.hypot(dx,dy);
+    shape((x+tx)/2,(y+ty)/2,l/2,width,Math.atan2(dy,dx),8,(u,v,r)=>{
+      const t=(u+1)/2,mid=v+.22*(1-u*u);
+      const cell=(t*7+(mid>0?mid*.75:-mid*.50));
+      const vein=Math.min((1-r)*width,Math.abs(mid)*width,Math.abs(cell-Math.round(cell))*l/7);
+      const metal=Math.max(0,1-vein/.72);
+      return [1.35+.85*(1-r*r)+.85*metal,metal>.24?12:8];
+    })
+  }
+  function insect(isBee){
+    for(const s of [-1,1]){
+      for(let i=0;i<3;i++){
+        const y=7-i*5,el=s*(9+i*1.3),ey=y+3-i*2,foot=s*(14+i*1.7),fy=ey-5-i*1.6;
+        rod(s*3,y,el,ey,1.22,2.5,6);rod(el,ey,foot,fy,.98,1.75,4);rivet(el,ey,1.45,3);
+      }
+      if(isBee){wing(s*3,4,s*25,-19,5.4);wing(s*4,7,s*36,21,8)}
+      else {wing(s*3,0,s*50,-11,5.6);wing(s*3,6,s*54,15,4.8)}
+      rod(s*2,16,s*5,22,.95,2.2,6);rod(s*5,22,s*8,24,.8,1.75,9);dome(s*8,24,1.25,1.25,0,1.4,1.2,3);
+    }
+    if(isBee){
+      shape(0,-9,9,15,0,5,(u,v,r)=>{
+        let band=Math.cos((v+.13*u*u)*11),raised=Math.max(0,Math.min(1,(band+.16)*4));
+        return [2.1+6.5*Math.sqrt(1-r*r)+raised*.85,raised>.4?5:6]
+      });
+    } else {
+      dome(0,-15,2.6,27,0,1.4,2.6,6);
+      for(let i=0;i<8;i++){let w=3.5-i*.22;dome(0,-5-i*4.8,w,3.4,0,2,2.6-i*.13,i%2?12:7);rivet(0,-5-i*4.8,.66,4.4-i*.13)}
+    }
+    dome(0,4,7.4,8.5,0,2.3,7,4);
+    for(const s of [-1,1]){
+      dome(s*2.95,4,3.8,7.1,-s*.23,4,5.5,isBee?5:7);
+      rivet(s*4.4,6.7,1.05,8.6);
+    }
+    dome(0,14,6,5.4,0,2.5,4.9,6);
+    for(const s of [-1,1])shape(s*4.2,15,3.4,4.15,-s*.28,7,(u,v,r)=>{
+      const facet=.25*Math.cos(u*12)*Math.cos(v*14);return [3.5+4.8*Math.sqrt(1-r*r)+facet,facet>.11?13:7]
+    });
+    dome(0,16.1,1.45,3.2,0,5,2.65,3)
+  }
+  function flower(x,y,size,tone){
+    for(let i=0;i<10;i++){let a=i*Math.PI/5+.18;shape(x+Math.cos(a)*size*.56,y+Math.sin(a)*size*.56,size*.46,size*.18,a,tone,(u,v,r)=>[3.3+1.9*(1-r*r)+.7*Math.abs(v),tone])}
+    dome(x,y,size*.27,size*.27,0,4.2,2.3,4);
+    for(let i=0;i<16;i++){let a=i*2.4,r=Math.sqrt(i/16)*size*.21;dome(x+Math.cos(a)*r,y+Math.sin(a)*r,.85,.85,0,6,1,5)}
+  }
+  if(panel){
+    shape(0,0,90,74,0,0,(u,v,r)=>[2.8+1.15*Math.exp(-Math.pow((r-.966)/.013,2)),r>.952?3:0]);
+    const stems=[[-18,-65,-27,4],[-16,-63,33,28],[-19,-60,-49,-22],[0,-56,46,-22]];
+    for(const [x,y,X,Y] of stems){rod(x,y,X,Y,1.5,3,2);for(let i=1;i<5;i++){const t=i/6,s=i%2?1:-1,xx=x+(X-x)*t,yy=y+(Y-y)*t;dome(xx+s*5,yy+4,8.9,3.1,s===1?.55:2.55,3,1.25,2)}}
+    flower(-27,4,23,10);flower(36,27,13,11);flower(-49,-22,11,11);flower(46,-22,17,10);
+    place(-29,7,.79,.34,3.8,()=>insect(true));place(21,26,.74,-.63,3,()=>insect(false));
+  } else insect(bee);
+  // Clip grid triangles at the silhouette. Reuse intersection vertices for a closed shell.
+  const verts=[],mats=[],faces=[],edges=[],known=new Map();
+  function vertex(key,x,y,h,m){if(known.has(key))return known.get(key);let i=verts.length;known.set(key,i);verts.push([x,y,h]);mats.push(m);return i}
+  function corner(p){return vertex(p,(p%nx)*step-W/2,Math.floor(p/nx)*step-H/2,z[p],color[p])}
+  function cross(a,b){if(a>b)[a,b]=[b,a];let t=d[a]/(d[a]-d[b]),p=d[a]>0?a:b;
+    return vertex(a+'_'+b,((a%nx)*(1-t)+(b%nx)*t)*step-W/2,(Math.floor(a/nx)*(1-t)+Math.floor(b/nx)*t)*step-H/2,Math.min(z[p],panel?2.8:1.35),color[p])}
+  function tri(a,b,c){let pts=[a,b,c],f=[],enter,leave;
+    for(let j=0;j<3;j++){let p=pts[j],q=pts[(j+1)%3],inside=d[p]>0;
+      if(inside)f.push(corner(p));if(inside!==(d[q]>0)){let k=cross(p,q);f.push(k);if(inside)leave=k;else enter=k}}
+    for(let j=2;j<f.length;j++)faces.push([f[0],f[j-1],f[j]]);
+    if(enter!==undefined)edges.push([leave,enter])
+  }
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let a=j*nx+i;tri(a,a+1,a+nx+1);tri(a,a+nx+1,a+nx)}
+  let count=verts.length,nf=faces.length;
+  for(let i=0;i<count;i++){verts.push([verts[i][0],verts[i][1],0]);mats.push(1)}
+  for(let i=0;i<nf;i++){let [a,b,c]=faces[i];faces.push([c+count,b+count,a+count])}
+  for(let [a,b] of edges)faces.push([b,a,a+count],[b,a+count,b+count]);
+  return {verts,faces,mats,palette}
+}
+function unitNormal(a,b,c){let u=b.map((v,i)=>v-a[i]),v=c.map((t,i)=>t-a[i]);return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]}
+function binarySTL(model){
+  const {verts,faces}=model,b=new ArrayBuffer(84+50*faces.length),v=new DataView(b);v.setUint32(80,faces.length,true);
+  let offset=84;
+  for(const f of faces){const [a,b,c]=f.map(i=>verts[i]),normal=unitNormal(a,b,c),len=Math.hypot(...normal)||1;
+    for(const x of [...normal.map(x=>x/len),...a,...b,...c]){v.setFloat32(offset,x,true);offset+=4}offset+=2}
+  return b
+}
+const view=document.querySelector('canvas'),gl=view.getContext('webgl',{antialias:true,alpha:true}),msg=document.querySelector('#msg');
+let kind='panel',yaw,pitch,zoom,capacity=0,program,buffer,span,center,model;
+function resetCam(){yaw=-.14;pitch=.35;zoom=1}
+function init(){
+ const vs='attribute vec3 pos,col,nrm;uniform vec3 center;uniform vec4 rot;uniform vec2 scale;varying vec3 rgb;void main(){vec3 q=pos-center;float x=q.x*rot.x-q.y*rot.y,y=q.x*rot.y+q.y*rot.x;gl_Position=vec4(x*scale.x,(y*rot.z+q.z*rot.w)*scale.y,(y*rot.w-q.z*rot.z)*0.002,1.);vec3 n=normalize(nrm);float light=.64+.36*max(dot(n,normalize(vec3(-.45,.55,.86))),0.);rgb=col*light+vec3(.08)*pow(max(dot(n,normalize(vec3(-.35,.35,.92))),0.),15.);}';
+ const fs='precision mediump float;varying vec3 rgb;void main(){gl_FragColor=vec4(rgb,1.);}';
+ program=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Ошибка WebGL');gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ ['pos','col','nrm'].forEach((key,i)=>{let loc=gl.getAttribLocation(program,key);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12)});gl.enable(gl.DEPTH_TEST);
+}
+function select(id){
+ kind=id;resetCam();model=buildModel(id,id==='panel'?.56:.35);
+ const {verts,faces,mats,palette}=model,lo=[Infinity,Infinity,Infinity],hi=lo.map(()=>-Infinity);
+ for(let p of verts)for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],p[j]);hi[j]=Math.max(hi[j],p[j])}
+ const dim=hi.map((v,i)=>v-lo[i]);span=dim;center=hi.map((v,i)=>(v+lo[i])/2);
+ const name={panel:'Панно с цветами',bee:'Пчела-робот',dragon:'Стрекоза-робот'}[id];
+ document.querySelector('#desc').textContent=name+' · '+dim.map(Math.round).join(' × ')+' мм';
+ document.querySelectorAll('[data-id]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+ if(!gl)return;
+ const data=new Float32Array(faces.length*27),normals=new Float32Array(verts.length*3),colors=palette.map(s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255));
+ for(let f of faces){let n=unitNormal(...f.map(i=>verts[i]));for(let i of f)for(let j=0;j<3;j++)normals[3*i+j]+=n[j]}
+ let k=0;for(let f of faces)for(let i of f){data.set(verts[i],k);data.set(colors[mats[i]],k+3);data.set(normals.subarray(i*3,i*3+3),k+6);k+=9}
+ gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);capacity=faces.length*3;draw()
+}
+function draw(){if(!gl||!span)return;let ratio=Math.min(devicePixelRatio,2),w=Math.round(view.clientWidth*ratio),h=Math.round(view.clientHeight*ratio);
+ if(view.width!==w||view.height!==h){view.width=w;view.height=h}
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ let loc=k=>gl.getUniformLocation(program,k),s=1.75*zoom/Math.max(span[1],span[0]*h/w,span[0]*.72);
+ gl.uniform2f(loc('scale'),s*h/w,s);gl.uniform3fv(loc('center'),center);gl.uniform4f(loc('rot'),Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch));gl.drawArrays(gl.TRIANGLES,0,capacity)
+}
+function magnify(f){zoom=Math.max(.35,Math.min(5,zoom*f));draw()}
+const points=new Map();function dist(){let [a,b]=points.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])};
+view.onpointermove=e=>{if(!points.has(e.pointerId))return;let old=points.get(e.pointerId),len=points.size===2?dist():0;points.set(e.pointerId,[e.clientX,e.clientY]);if(len)magnify(dist()/len);else{yaw+=(e.clientX-old[0])*.009;pitch+=(e.clientY-old[1])*.012;draw()}};
+view.onpointerup=view.onpointercancel=e=>points.delete(e.pointerId);
+view.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))};
+view.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')yaw-=.12;else if(e.key==='ArrowRight')yaw+=.12;else if(e.key==='ArrowUp')pitch+=.12;else if(e.key==='ArrowDown')pitch-=.12;else magnify(e.key==='-'?.85:1.16);draw()};
+document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>select(b.dataset.id));
+document.querySelector('#reset').onclick=()=>{resetCam();draw()};document.querySelector('#top').onclick=()=>{yaw=pitch=0;zoom=1;draw()};
+document.querySelector('#save').onclick=()=>{const id=kind;msg.textContent='Подготовка STL…';setTimeout(()=>{try{const url=URL.createObjectURL(new Blob([binarySTL(buildModel(id,id==='panel'?.45:.27))],{type:'application/octet-stream'}));let a=document.createElement('a');a.href=url;a.download='mechanical-garden-'+id+'.stl';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);msg.textContent=''}catch{msg.textContent='Ошибка подготовки STL. Попробуйте открыть страницу на компьютере.'}},40)};
+if(gl)init();else msg.textContent='Для просмотра включите WebGL. Скачать STL можно ниже.';
+select('panel');window.addEventListener('resize',draw)
+</script></html>
